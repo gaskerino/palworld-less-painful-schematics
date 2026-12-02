@@ -12,6 +12,11 @@ A Palworld mod that makes schematics less of a grind.
 
 As in vanilla, a schematic is never used up: its recipes are available while it is in your inventory or base storage.
 
+> [!WARNING]
+> **Vibe coded.** This mod was built largely with an AI coding assistant (Claude). The design decisions are
+> mine and everything was tested in game, but only in single player and on throwaway saves. The code has not
+> had a thorough human review. Use it at your own risk and **back up your saves** before installing.
+
 ## Research Notes
 
 There are 8 tiers of notes, one per armor set: Cloth, Pelt, Metal, Refined Metal, Pal Metal, Plasteel,
