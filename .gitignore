@@ -1,0 +1,6 @@
+# Game exports live in C:\Modding\FModel and are never part of this repo.
+# Everything else (tools, design notes, analysis CSVs and the generated mod build) is tracked.
+*.tmp
+*.bak
+Thumbs.db
+desktop.ini
