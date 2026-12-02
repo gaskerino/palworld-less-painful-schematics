@@ -1,4 +1,4 @@
-# Schematic Rework – design notes
+# Less Painful Schematics – design notes
 
 ## Goals
 1. Learning a schematic also unlocks every lower rarity of the same recipe.
@@ -103,7 +103,7 @@ conversion yet. (Earlier starting values: salvage 1/2/5/15, cost 3/6/15/50.)
 - Essence yield per rarity, crafting costs, salvage station.
 
 ## Build (data part, PalSchema)
-- `tools\build-mod.ps1` -> `mod\SchematicRework\` (tuning values at the top of the script):
+- `tools\build-mod.ps1` -> `mod\LessPainfulSchematics\` (tuning values at the top of the script):
   - `items\essence.json`: `SR_Essence_T1..T8` ("<Tier> Schematic Essence"), TypeA/B Blueprint, Rank 1,
     schematic icon, stack 9999, weight 0.
   - `raw\salvage_recipes.json`: `SR_Salvage_<schematic>` = 1 schematic -> N essence (363 recipes).
@@ -112,13 +112,13 @@ conversion yet. (Earlier starting values: salvage 1/2/5/15, cost 3/6/15/50.)
   - `translations\en\schematic_names.json`: in-system schematics are renamed from "Sword Schematic 3" to
     "Sword Schematic (Epic)" (vanilla name minus the trailing number + rarity). English only.
 - Common-rarity schematics (11 Yakushima/oil-rig families) weren't in the table: using salvage 1, craft 2.
-- `tools\install.ps1` copies it to `Z:\Mods\NativeMods\UE4SS\Mods\PalSchema\mods\SchematicRework`
+- `tools\install.ps1` copies it to `Z:\Mods\NativeMods\UE4SS\Mods\PalSchema\mods\LessPainfulSchematics`
   (`-Uninstall` removes it).
 - Rules 1 and 2 (logic part) are not built yet.
 
 ## Build (logic part, UE4SS Lua)
-- Source `lua\SchematicRework\Scripts\main.lua`, installed to `Z:\Mods\NativeMods\UE4SS\Mods\SchematicRework`
-  (with `enabled.txt`) by `tools\install.ps1`. Logs to UE4SS.log with prefix `[SR]`.
+- Source `lua\LessPainfulSchematics\Scripts\main.lua`, installed to `Z:\Mods\NativeMods\UE4SS\Mods\LessPainfulSchematics`
+  (with `enabled.txt`) by `tools\install.ps1`. Logs to UE4SS.log with prefix `[LPS]`.
 - Probe results (2026-12-02): `UPalUIUtility::FilteringWorkSpaceRecipe(World, In, Out)` fires every time a bench
   list opens and is the schematic filter (weapon bench: in 1005 -> out 728, removed = recipes whose schematic
   isn't held). `IsUnlockCraftRecipe`, `FilteringUnlockedRecipe`, `IsDeniedRecipe` never reach Lua (native-only).

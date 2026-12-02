@@ -1,6 +1,6 @@
 param(
     [string]$Exports = 'C:\Modding\FModel\Exports\Pal\Content',
-    [string]$OutDir = 'C:\Modding\SchematicRework\analysis',
+    [string]$OutDir = 'C:\Modding\LessPainfulSchematics\analysis',
     [int[]]$TierBreaks = @(20, 40, 60)   # tech level upper bounds for tiers 1..n-1
 )
 

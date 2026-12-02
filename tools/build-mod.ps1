@@ -1,5 +1,5 @@
 param(
-    [string]$Root    = 'C:\Modding\SchematicRework',
+    [string]$Root    = 'C:\Modding\LessPainfulSchematics',
     [string]$Exports = 'C:\Modding\FModel\Exports\Pal\Content'
 )
 # Generates the PalSchema data part of the mod from analysis\families.csv:
@@ -21,7 +21,7 @@ $tierNames    = @('Cloth', 'Pelt', 'Metal', 'Refined Metal', 'Pal Metal', 'Plast
 $essenceIcon  = '/Game/Others/InventoryItemIcon/Texture/T_itemicon_Material_Blueprint.T_itemicon_Material_Blueprint'
 # ---------------------------------------------------------------------------------------------
 
-$out = Join-Path $Root 'mod\SchematicRework'
+$out = Join-Path $Root 'mod\LessPainfulSchematics'
 New-Item -ItemType Directory -Force "$out\items", "$out\raw" | Out-Null
 
 function Get-Rows($path) {
@@ -109,7 +109,7 @@ New-Item -ItemType Directory -Force "$out\translations\en" | Out-Null
 Save-Json ([ordered]@{ DT_ItemNameText_Common = $renames }) "$out\translations\en\schematic_names.json"
 "schematic names:    $($renames.Count)"
 
-# ---- Lua data for rules 1 and 2 (lua\SchematicRework\Scripts\data.lua) ----
+# ---- Lua data for rules 1 and 2 (lua\LessPainfulSchematics\Scripts\data.lua) ----
 # Per family: the gear recipes (rows with an UnlockItemID) with their schematic rarity, and the
 # technology that unlocks the base recipe (rule 2; empty for schematic-only families).
 $tech = Get-Rows "$Exports\Pal\DataTable\Technology\DT_TechnologyRecipeUnlock.json"
@@ -135,7 +135,7 @@ foreach ($f in $families) {
     [void]$lua.AppendLine("  { tech = `"$techName`", recipes = { $($entries -join ', ') } }, -- $($f.Name)")
 }
 [void]$lua.AppendLine('}')
-$luaDir = Join-Path $Root 'lua\SchematicRework\Scripts'
+$luaDir = Join-Path $Root 'lua\LessPainfulSchematics\Scripts'
 New-Item -ItemType Directory -Force $luaDir | Out-Null
 [IO.File]::WriteAllText("$luaDir\data.lua", $lua.ToString(), (New-Object Text.UTF8Encoding($false)))
 

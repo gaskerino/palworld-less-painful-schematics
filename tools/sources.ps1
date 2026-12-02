@@ -1,6 +1,6 @@
 param(
     [string]$Exports = 'C:\Modding\FModel\Exports\Pal\Content',
-    [string]$OutDir = 'C:\Modding\SchematicRework\analysis'
+    [string]$OutDir = 'C:\Modding\LessPainfulSchematics\analysis'
 )
 # Finds every exported file (data tables, quest blueprints, ...) that mentions a schematic ID,
 # and reports which rarities of each in-system family can actually be obtained.

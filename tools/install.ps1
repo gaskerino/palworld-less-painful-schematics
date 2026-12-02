@@ -1,12 +1,12 @@
 param(
-    [string]$Root      = 'C:\Modding\SchematicRework',
-    [string]$Target    = 'Z:\Mods\NativeMods\UE4SS\Mods\PalSchema\mods\SchematicRework',
-    [string]$LuaTarget = 'Z:\Mods\NativeMods\UE4SS\Mods\SchematicRework',
+    [string]$Root      = 'C:\Modding\LessPainfulSchematics',
+    [string]$Target    = 'Z:\Mods\NativeMods\UE4SS\Mods\PalSchema\mods\LessPainfulSchematics',
+    [string]$LuaTarget = 'Z:\Mods\NativeMods\UE4SS\Mods\LessPainfulSchematics',
     [switch]$Uninstall
 )
 # Installs both parts of the mod:
-#   data part  (PalSchema JSON)  mod\SchematicRework -> $Target
-#   logic part (UE4SS Lua)       lua\SchematicRework -> $LuaTarget (enabled via enabled.txt)
+#   data part  (PalSchema JSON)  mod\LessPainfulSchematics -> $Target
+#   logic part (UE4SS Lua)       lua\LessPainfulSchematics -> $LuaTarget (enabled via enabled.txt)
 # -Uninstall removes both.
 # Z: is a network share: deleting a folder and recreating it right away fails there, so files are
 # overwritten in place and only files that no longer exist in the source are removed.
@@ -31,7 +31,7 @@ function Sync-Folder($src, $dst) {
         }
     }
 }
-Sync-Folder "$Root\mod\SchematicRework" $Target
-Sync-Folder "$Root\lua\SchematicRework" $LuaTarget
+Sync-Folder "$Root\mod\LessPainfulSchematics" $Target
+Sync-Folder "$Root\lua\LessPainfulSchematics" $LuaTarget
 if (-not (Test-Path "$LuaTarget\enabled.txt")) { New-Item -ItemType File "$LuaTarget\enabled.txt" | Out-Null }
 "installed $LuaTarget\enabled.txt"
