@@ -86,8 +86,8 @@ conversion yet. (Earlier starting values: salvage 1/2/5/15, cost 3/6/15/50.)
   then and salvaged/crafted from Lv 45 on, same as vanilla schematic crafting.
 
 ## Naming and icons
-- **Decided: the tiered resource is called "Research Notes"** ("<Tier> Research Notes"). Item IDs stay
-  `SR_Essence_T1..T8` so existing saves keep their items; "essence" in these notes means Research Notes.
+- **Decided: the tiered resource is called "Research Notes"** ("<Tier> Research Notes"). Item IDs are
+  `LPS_ResearchNotes_T1..T8` (were `SR_Essence_T*` until 2026-12-02); "essence" in older notes means Research Notes.
 - **Tested OK:** salvaging pulls the schematic from base storage.
 - **Decided: salvage recipes keep the shared Research Notes icon.** A recipe row has no icon of its own:
   the bench shows the product's icon and name, so per-schematic icons would need one product item per
@@ -104,9 +104,9 @@ conversion yet. (Earlier starting values: salvage 1/2/5/15, cost 3/6/15/50.)
 
 ## Build (data part, PalSchema)
 - `tools\build-mod.ps1` -> `mod\LessPainfulSchematics\` (tuning values at the top of the script):
-  - `items\essence.json`: `SR_Essence_T1..T8` ("<Tier> Schematic Essence"), TypeA/B Blueprint, Rank 1,
+  - `items\research_notes.json`: `LPS_ResearchNotes_T1..T8` ("<Tier> Research Notes"), TypeA/B Blueprint, Rank 1,
     schematic icon, stack 9999, weight 0.
-  - `raw\salvage_recipes.json`: `SR_Salvage_<schematic>` = 1 schematic -> N essence (363 recipes).
+  - `raw\salvage_recipes.json`: `LPS_Salvage_<schematic>` = 1 schematic -> N notes (363 recipes).
   - `raw\schematic_recipes.json`: every in-system schematic craftable from its tier's essence
     (275 vanilla rows replaced, 88 new rows for each family's lowest rarity).
   - `translations\en\schematic_names.json`: in-system schematics are renamed from "Sword Schematic 3" to

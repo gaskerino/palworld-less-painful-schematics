@@ -126,7 +126,7 @@ local testKit = {
     -- schematic-only family (Hallowed Plate Mail, no base tech): rule 2 never applies
     { "Blueprint_YakushimaArmor001_5", 1 },
     -- Research Notes to try schematic crafting at the Drafting Table
-    { "SR_Essence_T1", 50 }, { "SR_Essence_T3", 50 }, { "SR_Essence_T8", 100 },
+    { "LPS_ResearchNotes_T1", 50 }, { "LPS_ResearchNotes_T3", 50 }, { "LPS_ResearchNotes_T8", 100 },
 }
 if DEBUG_KIT then
     RegisterKeyBind(Key.F8, { ModifierKey.CONTROL }, function()

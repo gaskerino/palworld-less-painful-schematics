@@ -3,9 +3,9 @@ param(
     [string]$Exports = 'C:\Modding\FModel\Exports\Pal\Content'
 )
 # Generates the PalSchema data part of the mod from analysis\families.csv:
-#   items\essence.json            8 "Research Notes" items (one per tier; IDs stay SR_Essence_T* so saves keep them)
-#   raw\salvage_recipes.json      1 schematic -> N essence, per in-system schematic
-#   raw\schematic_recipes.json    schematic crafting rewritten to cost essence
+#   items\research_notes.json     8 "Research Notes" items LPS_ResearchNotes_T1..T8 (one per tier)
+#   raw\salvage_recipes.json      1 schematic -> N notes, per in-system schematic
+#   raw\schematic_recipes.json    schematic crafting rewritten to cost notes
 # Run tools\sources.ps1 and tools\families.ps1 first.
 
 # ---- tuning (starting values, see DESIGN.md) ------------------------------------------------
@@ -53,7 +53,7 @@ foreach ($k in $recipes.Keys) { if ($recipes[$k].Product_Id -like 'Blueprint_*' 
 # ---- essence items ----
 $essence = [ordered]@{}
 for ($t = 1; $t -le $tierNames.Count; $t++) {
-    $id = "SR_Essence_T$t"
+    $id = "LPS_ResearchNotes_T$t"
     $name = $tierNames[$t - 1]
     $essence[$id] = [ordered]@{
         Name          = "$name Research Notes"
@@ -70,7 +70,7 @@ for ($t = 1; $t -le $tierNames.Count; $t++) {
         Weight        = 0.0
     }
 }
-Save-Json $essence "$out\items\essence.json"
+Save-Json $essence "$out\items\research_notes.json"
 
 # ---- recipes ----
 $families = Import-Csv "$Root\analysis\families.csv" -Delimiter ';' | Where-Object { $_.SuggestedTier -ne 'Vanilla' }
@@ -79,13 +79,13 @@ $craft   = [ordered]@{}
 $skipped = @()
 foreach ($f in $families) {
     $tier = [int]($f.SuggestedTier -replace '^T(\d+).*$', '$1')
-    $ess  = "SR_Essence_T$tier"
+    $ess  = "LPS_ResearchNotes_T$tier"
     foreach ($bp in ($f.SchematicIds -split ' ')) {
         if (-not $items[$bp]) { $skipped += $bp; continue }
         $rarity = [int]$items[$bp].Rarity
         # UnlockItemID = the schematic itself: the game then lists a salvage recipe only while that schematic
         # is held (inventory or base storage), like any schematic recipe.
-        $salvage["SR_Salvage_$bp"] = New-Recipe $ess $salvageYield[$rarity] $salvageWork $bp 1 $bp
+        $salvage["LPS_Salvage_$bp"] = New-Recipe $ess $salvageYield[$rarity] $salvageWork $bp 1 $bp
         $row = if ($craftRowByProduct[$bp]) { $craftRowByProduct[$bp] } else { $bp }
         $craft[$row] = New-Recipe $bp 1 $craftWork $ess $craftCost[$rarity]
     }
@@ -141,7 +141,7 @@ New-Item -ItemType Directory -Force $luaDir | Out-Null
 
 $replaced = @($craft.Keys | Where-Object { $recipes[$_] }).Count
 "lua data:           $($families.Count) families, $luaRecipes gear recipes"
-"essence items:      $($essence.Count)"
+"research notes:     $($essence.Count)"
 "salvage recipes:    $($salvage.Count)"
 "schematic recipes:  $($craft.Count)  ($replaced replace vanilla rows, $($craft.Count - $replaced) new)"
 if ($skipped) { "skipped (item not found): $($skipped -join ', ')" }
