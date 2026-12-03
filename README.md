@@ -53,8 +53,8 @@ That leaves 88 item families (363 schematics) in the system.
 
 ## Requirements
 
-- [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) (tested with v3.0.1 beta, Palworld build)
-- [PalSchema](https://github.com/Okaetsu/PalSchema) (tested with 0.6.7)
+- [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) (tested with v4.0.0)
+- [PalSchema](https://github.com/Okaetsu/PalSchema) (tested with 0.6.72)
 
 ## Installation
 
