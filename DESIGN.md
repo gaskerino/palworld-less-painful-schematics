@@ -89,10 +89,36 @@ conversion yet. (Earlier starting values: salvage 1/2/5/15, cost 3/6/15/50.)
 - **Decided: the tiered resource is called "Research Notes"** ("<Tier> Research Notes"). Item IDs are
   `LPS_ResearchNotes_T1..T8` (were `SR_Essence_T*` until 2026-12-02); "essence" in older notes means Research Notes.
 - **Tested OK:** salvaging pulls the schematic from base storage.
-- **Decided: salvage recipes keep the shared Research Notes icon.** A recipe row has no icon of its own:
-  the bench shows the product's icon and name, so per-schematic icons would need one product item per
-  schematic (363 "Salvage: <schematic>" items) plus a Lua hook that swaps them for Research Notes.
-  Considered and dropped as not worth it; revisit if the salvage list proves too hard to search.
+- **Research Notes icons (2026-12-02, decided):** original drawn icons, one per tier: two paper sheets with ruled
+  lines, the tier's body armor sketched in ink, and a tier-coloured bookmark with the tier number.
+  `tools\notes-icons.ps1` draws them into `icons\LPS_ResearchNotes_T<n>.png` (called by `build-mod.ps1`), so they go
+  through the custom icon path. Game icons (Technical Manuals, treasure map scroll) were considered and rejected.
+- **Salvage recipe icons (2026-12-02, tested OK: grid, detail pane, hover popup):** schematic background + crafted
+  item's icon + the tier's Research Notes icon as a badge (`$notesScale` = 45%, `$notesCorner` = TopLeft: the
+  bench count sits bottom right). **No extra items** (fake product/icon items were rejected).
+  `build-mod.ps1` composites the PNGs from the FModel texture export (`Others/InventoryItemIcon/Texture`) into
+  `lua\...\icons\salvage\` (88 images, shared per crafted icon + tier) and writes `Scripts\salvage_icons.lua`.
+  Lua loads them with `KismetRenderingLibrary:ImportFileAsTexture2D` (cached while the texture is alive).
+  **UE4SS gotcha:** for Blueprint functions the hook callback runs *after* the function body, and the "post"
+  callback is never called. So we can't pre-empt the game's async notes-texture load; instead:
+  - grid row: `WBP_PalItemIconBase:Setup` hook clears a per-widget salvage mark; `WBP_PalConvertItemMenu_RecipeSlotButton:Setup`
+    hook (runs after, Setup is nested) marks the row's `WBP_PalInGameMenuItemIcon` and sets the PNG;
+    `WBP_PalInGameMenuItemIcon:LoadedTextureEvent` hook puts the PNG back after the notes texture arrives.
+  - detail pane: `WBP_IngameMenu_WorkSpace:OnClickedRecipeSlot` (recipe from `LastSelectedSlot.RecipeID`) marks
+    its icon the same way and sets `Image_Icon_Shadow`.
+  - hover popup: `WBP_InventoryEquipment_ItemInfo:SetupByDisplayInfo` (recipe in `CachedDisplayInfo.RecipeID`)
+    sets `Image_ItemIcon` / `Image_ItemIconShadow`, hides `Image_ItemIcon_BP`.
+  The row and popup widget classes load only when their menu opens: registration is retried on ClientRestart
+  (with `LoadAsset` of the widget) and on every bench list build.
+- **How the schematic icon is drawn** (bytecode of `WBP_PalItemIconBase`, 2026-12-02): `Setup(id)` loads the
+  item's own `IconTexture` into the main image, then `Set BPIcon(id)` calls `BP_PalUIFunctionLibrary:GetBlueprintItemIcon`
+  and, if valid, shows the crafted item's icon on top (`Image_Main_BP` in `WBP_PalInGameMenuItemIcon`;
+  `WBP_PalCommonItemIcon` ignores the overlay and only shows `IconTexture`).
+- **Custom schematic icons (tested OK 2026-12-02 with placeholder PNGs on a schematic and on Research Notes):** `icons\<ItemId>.png` -> `build-mod.ps1` copies it to
+  `resources\images\`, sets the item's `IconTexture` (`items\schematic_icons.json` for vanilla schematics, or the
+  Research Notes entry) and lists the id in `Scripts\icons.lua`. `main.lua` post-hooks `Set BPIcon` and collapses
+  `Image_Main_BP` for listed ids. Ids without a PNG keep the vanilla overlay (fallback). The PNG is the whole icon:
+  draw the schematic background into it if wanted. Not covered: any widget that calls `GetBlueprintItemIcon` itself.
 - PalSchema loads PNG icons from `<mod>\resources\images\<name>.png` via `"IconTexture": "$resource/<Mod>/<name>"`
   (seen in PalVariantPandemonium), so no UE cooking is needed for icons.
 - All 578 schematic items use the same `IconName` "Blueprint" in DT_ItemDataTable; per-item art (if any) is
@@ -135,8 +161,9 @@ conversion yet. (Earlier starting values: salvage 1/2/5/15, cost 3/6/15/50.)
 - **Rule 2 tested OK (2026-12-02, new save + Ctrl+F8 test kit):** locked families hidden (`-rule2=6`); after
   unlocking Cloth Outfit all four rarities appeared (`+rule1=3 -rule2=5`).
 - Multiplayer/dedicated server untested.
-- Debug: `DEBUG_KIT = true` in main.lua binds Ctrl+F8 to a test kit (cloth/pelt/bow/sword/ancient/hallowed
-  Legendary schematics + Research Notes). **Turn off before release.**
+- Debug (both off by default): `DEBUG = true` in main.lua logs bench lists and hook registration;
+  `DEBUG_KIT = true` binds Ctrl+F8 to a test kit (cloth/pelt/bow/sword/ancient/hallowed Legendary schematics +
+  Research Notes).
 
 ## Data and tools
 - Game exports (FModel): `C:\Modding\FModel\Exports`
