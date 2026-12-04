@@ -21,7 +21,11 @@ As in vanilla, a schematic is never used up: its recipes are available while it 
 
 There are 8 tiers of notes, one per armor set: Cloth, Pelt, Metal, Refined Metal, Pal Metal, Plasteel,
 Hexolite and Ancient. Each schematic belongs to the tier of its item's technology level (or, for schematic-only
-gear, its item rank).
+gear, its item rank). The Terraria gear from Yakushima (Hallowed armor, Terra Blade, Excalibur...) has its own
+side tier outside that progression, Hallowed Research Notes.
+
+The Drafting Table list shows all schematic crafting recipes first, then all salvage recipes, each sorted by tier,
+then item, then rarity. Each salvage recipe has the rarity colour of the item its schematic crafts.
 
 Salvaging and crafting happen at the **Drafting Table** (unlocked at level 45, same as vanilla schematic crafting).
 The Drafting Table only lists salvage recipes for schematics you currently hold.
@@ -79,7 +83,7 @@ notes or salvage results up before removing the mod, and back up your save.
 
 ## How it works
 
-- **Data part (PalSchema JSON, `mod\`):** adds the 8 Research Notes items, one salvage recipe per schematic
+- **Data part (PalSchema JSON, `mod\`):** adds the 9 Research Notes items (8 tiers + the Hallowed side tier), one salvage recipe per schematic
   and rewrites schematic crafting recipes to cost notes, and overrides the schematic names.
 - **Logic part (UE4SS Lua, `lua\`):** hooks `UPalUIUtility::FilteringWorkSpaceRecipe`, the function that
   filters a bench's recipe list down to the schematics you hold. Rule 1 adds back lower-rarity recipes of any

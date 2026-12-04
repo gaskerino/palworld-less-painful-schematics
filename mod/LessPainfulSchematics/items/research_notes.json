@@ -110,5 +110,19 @@
                                  "Price":  0,
                                  "MaxStackCount":  9999,
                                  "Weight":  0
-                             }
+                             },
+    "LPS_ResearchNotes_Hallowed":  {
+                                       "Name":  "Hallowed Research Notes",
+                                       "Description":  "Hallowed research notes, for the Terraria gear from Yakushima (Hallowed armor, Terra Blade, Excalibur...). Salvage their schematics at the Drafting Table to get them, and spend them there to craft their schematics.",
+                                       "Type":  "Generic",
+                                       "ID":  "LPS_ResearchNotes_Hallowed",
+                                       "IconTexture":  "$resource/LessPainfulSchematics/LPS_ResearchNotes_Hallowed",
+                                       "TypeA":  "Blueprint",
+                                       "TypeB":  "Blueprint",
+                                       "Rank":  1,
+                                       "Rarity":  1,
+                                       "Price":  0,
+                                       "MaxStackCount":  9999,
+                                       "Weight":  0
+                                   }
 }

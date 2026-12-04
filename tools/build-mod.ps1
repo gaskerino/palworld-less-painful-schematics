@@ -3,7 +3,8 @@ param(
     [string]$Exports = 'C:\Modding\FModel\Exports\Pal\Content'
 )
 # Generates the PalSchema data part of the mod from analysis\families.csv:
-#   items\research_notes.json     8 "Research Notes" items LPS_ResearchNotes_T1..T8 (one per tier)
+#   items\research_notes.json     "Research Notes" items: LPS_ResearchNotes_T1..T8 (one per tier) and
+#                                 LPS_ResearchNotes_<Name> per side tier (e.g. Hallowed)
 #   raw\salvage_recipes.json      1 schematic -> N notes, per in-system schematic
 #   raw\schematic_recipes.json    schematic crafting rewritten to cost notes
 # Run tools\sources.ps1 and tools\families.ps1 first.
@@ -18,6 +19,8 @@ $salvageYield = @{ 0 = 1; 1 = 1; 2 = 2; 3 = 10; 4 = 50 }
 $salvageWork  = 500.0     # vanilla schematic crafting uses 1000
 $craftWork    = 1000.0
 $tierNames    = @('Cloth', 'Pelt', 'Metal', 'Refined Metal', 'Pal Metal', 'Plasteel', 'Hexolite', 'Ancient')
+# Side tiers: outside the numbered progression, for a separate set of gear (families.ps1 tags them by name).
+$sideTiers    = [ordered]@{ 'Hallowed' = 'the Terraria gear from Yakushima (Hallowed armor, Terra Blade, Excalibur...)' }
 $essenceIcon  = '/Game/Others/InventoryItemIcon/Texture/T_itemicon_Material_Blueprint.T_itemicon_Material_Blueprint'
 $notesScale   = 0.45   # salvage recipe icon: Research Notes badge size, relative to the crafted item's icon
 $notesIconScale = 1.0      # Research Notes icon drawing size on its canvas (< 1 adds padding)
@@ -72,12 +75,17 @@ foreach ($k in $recipes.Keys) { if ($recipes[$k].Product_Id -like 'Blueprint_*' 
 
 # ---- essence items ----
 $essence = [ordered]@{}
-for ($t = 1; $t -le $tierNames.Count; $t++) {
-    $id = "LPS_ResearchNotes_T$t"
-    $name = $tierNames[$t - 1]
+$notesList = @(for ($t = 1; $t -le $tierNames.Count; $t++) {
+    $n = $tierNames[$t - 1]
+    @{ Id = "LPS_ResearchNotes_T$t"; Name = $n; Description = "Tier $t ($n) research notes. Salvage $n-tier schematics at the Drafting Table to get them, and spend them there to craft $n-tier schematics." }
+}) + @(foreach ($n in $sideTiers.Keys) {
+    @{ Id = "LPS_ResearchNotes_$($n -replace '\s', '')"; Name = $n; Description = "$n research notes, for $($sideTiers[$n]). Salvage their schematics at the Drafting Table to get them, and spend them there to craft their schematics." }
+})
+foreach ($nt in $notesList) {
+    $id = $nt.Id
     $essence[$id] = [ordered]@{
-        Name          = "$name Research Notes"
-        Description   = "Tier $t ($name) research notes. Salvage $name-tier schematics at the Drafting Table to get them, and spend them there to craft $name-tier schematics."
+        Name          = "$($nt.Name) Research Notes"
+        Description   = $nt.Description
         Type          = 'Generic'
         ID            = $id
         IconTexture   = $(if ($customIcons[$id]) { $customIcons[$id] } else { $essenceIcon })
@@ -107,9 +115,13 @@ $families = Import-Csv "$Root\analysis\families.csv" -Delimiter ';' | Where-Obje
 $salvage = [ordered]@{}
 $craft   = [ordered]@{}
 $skipped = @()
+$sortKeys = @()   # Drafting Table order: schematic crafting before salvage, then tier, item name, rarity
+$sideNames = @($sideTiers.Keys)
 foreach ($f in $families) {
-    $tier = [int]($f.SuggestedTier -replace '^T(\d+).*$', '$1')
-    $ess  = "LPS_ResearchNotes_T$tier"
+    # "T3 Metal" -> LPS_ResearchNotes_T3; side tier "Hallowed" -> LPS_ResearchNotes_Hallowed
+    $ess  = if ($f.SuggestedTier -match '^T(\d+) ') { "LPS_ResearchNotes_T$($Matches[1])" } else { "LPS_ResearchNotes_$($f.SuggestedTier -replace '\s', '')" }
+    if (-not $essence[$ess]) { throw "No Research Notes item for tier '$($f.SuggestedTier)' ($($f.Family)): add it to `$sideTiers" }
+    $tierOrder = if ($f.SuggestedTier -match '^T(\d+) ') { [int]$Matches[1] } else { 100 + [array]::IndexOf($sideNames, $f.SuggestedTier) }
     foreach ($bp in ($f.SchematicIds -split ' ')) {
         if (-not $items[$bp]) { $skipped += $bp; continue }
         $rarity = [int]$items[$bp].Rarity
@@ -118,6 +130,8 @@ foreach ($f in $families) {
         $salvage["LPS_Salvage_$bp"] = New-Recipe $ess $salvageYield[$rarity] $salvageWork $bp 1 $bp
         $row = if ($craftRowByProduct[$bp]) { $craftRowByProduct[$bp] } else { $bp }
         $craft[$row] = New-Recipe $bp 1 $craftWork $ess $craftCost[$rarity]
+        $sortKeys += [pscustomobject]@{ Id = $row; Tier = $tierOrder; Item = $f.Name; Rarity = $rarity; Kind = 0 }
+        $sortKeys += [pscustomobject]@{ Id = "LPS_Salvage_$bp"; Tier = $tierOrder; Item = $f.Name; Rarity = $rarity; Kind = 1 }
     }
 }
 Save-Json ([ordered]@{ DT_ItemRecipeDataTable_Common = $salvage }) "$out\raw\salvage_recipes.json"
@@ -195,7 +209,8 @@ foreach ($rid in $salvage.Keys) {
     # Name: crafted icon texture + notes tier (the badge only differs per tier when tiers have custom icons).
     $file = "$([IO.Path]::GetFileNameWithoutExtension($basePng))_$($notes -replace '^LPS_ResearchNotes_','').png"
     if (-not $madeImages[$file]) { New-Composite $essencePng $basePng $badgePng "$salvageImgDir\$file"; $madeImages[$file] = $true }
-    $salvageIconOf[$rid] = @($file, $notes)
+    # Rarity of the crafted item: the bench row is coloured with it instead of the notes' rarity.
+    $salvageIconOf[$rid] = @($file, $notes, [int]$allItems[$schematicProduct[$bp]].Rarity)
 }
 "salvage icons:      $($madeImages.Count) images for $($salvageIconOf.Count) salvage recipes"
 if ($noIcon) { "salvage icon missing (row keeps the notes icon): $($noIcon -join ', ')" }
@@ -258,11 +273,22 @@ foreach ($id in $customIcons.Keys) { if ($essence[$id] -or $iconEdits[$id]) { [v
 # Salvage recipe -> { icon item, notes item } for the bench row hook.
 $salvageLua = New-Object Text.StringBuilder
 [void]$salvageLua.AppendLine('-- Generated by tools\build-mod.ps1 - do not edit.')
-[void]$salvageLua.AppendLine('-- salvage recipe id -> { PNG in icons/salvage/ shown in the bench row, Research Notes item it produces }')
+[void]$salvageLua.AppendLine('-- salvage recipe id -> { PNG in icons/salvage/ shown in the bench row, Research Notes item it produces,')
+[void]$salvageLua.AppendLine('--                       rarity of the crafted item (bench row colour, 0 Common .. 4 Legendary) }')
 [void]$salvageLua.AppendLine('return {')
-foreach ($rid in $salvageIconOf.Keys) { [void]$salvageLua.AppendLine("  [`"$rid`"] = { `"$($salvageIconOf[$rid][0])`", `"$($salvageIconOf[$rid][1])`" },") }
+foreach ($rid in $salvageIconOf.Keys) { $s = $salvageIconOf[$rid]; [void]$salvageLua.AppendLine("  [`"$rid`"] = { `"$($s[0])`", `"$($s[1])`", $($s[2]) },") }
 [void]$salvageLua.AppendLine('}')
 [IO.File]::WriteAllText("$luaDir\salvage_icons.lua", $salvageLua.ToString(), (New-Object Text.UTF8Encoding($false)))
+
+# Drafting Table sort order: recipe id -> position (all crafting, then all salvage; each by tier, item name, rarity).
+$sortLua = New-Object Text.StringBuilder
+[void]$sortLua.AppendLine('-- Generated by tools\build-mod.ps1 - do not edit.')
+[void]$sortLua.AppendLine('-- recipe id -> position in the Drafting Table list (crafting, then salvage; each by tier, item name, rarity)')
+[void]$sortLua.AppendLine('return {')
+$pos = 0
+foreach ($k in ($sortKeys | Sort-Object Kind, Tier, Item, Rarity)) { $pos++; [void]$sortLua.AppendLine("  [`"$($k.Id)`"] = $pos,") }
+[void]$sortLua.AppendLine('}')
+[IO.File]::WriteAllText("$luaDir\sort.lua", $sortLua.ToString(), (New-Object Text.UTF8Encoding($false)))
 
 $replaced = @($craft.Keys | Where-Object { $recipes[$_] }).Count
 "lua data:           $($families.Count) families, $luaRecipes gear recipes"

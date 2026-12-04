@@ -1,10 +1,10 @@
 param(
     [string]$Root    = 'C:\Modding\LessPainfulSchematics',
     [string]$Exports = 'C:\Modding\FModel\Exports\Pal\Content',
-    [string]$Sheet   = '',   # optional: also write a preview sheet of all 8 icons to this PNG
+    [string]$Sheet   = '',   # optional: also write a preview sheet of all icons to this PNG
     [double]$Scale   = 0.8   # drawing size on the 256px canvas; game item icons leave ~25px of padding
 )
-# Draws the 8 Research Notes icons into icons\LPS_ResearchNotes_T<n>.png (picked up by build-mod.ps1 as
+# Draws the Research Notes icons into icons\LPS_ResearchNotes_<T<n> or side tier>.png (picked up by build-mod.ps1 as
 # custom icons): two paper sheets with ruled lines, the tier's body armor sketched in ink on the front
 # sheet, and a tier-coloured bookmark with the tier number. Called by build-mod.ps1.
 Add-Type -AssemblyName System.Drawing
@@ -18,8 +18,11 @@ $tiers = @(
     @{ n = 5; name = 'Pal Metal';     armor = 'StealArmor';   color = '#2E8C8C' },
     @{ n = 6; name = 'Plasteel';      armor = 'PlasticArmor'; color = '#4F7FC4' },
     @{ n = 7; name = 'Hexolite';      armor = 'SFArmor';      color = '#7A4FC4' },
-    @{ n = 8; name = 'Ancient';       armor = 'AncientArmor'; color = '#D4A82A' }
+    @{ n = 8; name = 'Ancient';       armor = 'AncientArmor'; color = '#D4A82A' },
+    # side tier: no number, a star on the bookmark instead
+    @{ n = 9; id = 'Hallowed'; star = $true; name = 'Hallowed'; armor = 'YakushimaArmor001'; color = '#D25FA0' }
 )
+foreach ($t in $tiers) { if (-not $t.id) { $t.id = "T$($t.n)" } }
 $S = 256
 function Rect($x, $y, $w, $h) { New-Object Drawing.RectangleF $x, $y, $w, $h }
 function Draw-Sheet($g, $angle, $fill, $edge) {
@@ -76,23 +79,33 @@ foreach ($t in $tiers) {
     $ep = New-Object Drawing.Pen ([Drawing.Color]::FromArgb(160, 0, 0, 0)), 2; $g.DrawPolygon($ep, $pts); $ep.Dispose()
     $font = New-Object Drawing.Font 'Segoe UI', 30, ([Drawing.FontStyle]::Bold), ([Drawing.GraphicsUnit]::Pixel)
     $sf = New-Object Drawing.StringFormat; $sf.Alignment = 'Center'; $sf.LineAlignment = 'Center'
-    $g.DrawString("$($t.n)", $font, [Drawing.Brushes]::White, (Rect 172 12 48 56), $sf)
+    if ($t.star) {
+        # five-pointed star centred where the number would be
+        $cx = 196; $cy = 40; $ro = 15; $ri = 6.5
+        $star = [Drawing.PointF[]]@(for ($i = 0; $i -lt 10; $i++) {
+            $r = if ($i % 2) { $ri } else { $ro }; $a = [Math]::PI * (-0.5 + $i / 5)
+            New-Object Drawing.PointF ([float]($cx + $r * [Math]::Cos($a))), ([float]($cy + $r * [Math]::Sin($a)))
+        })
+        $g.FillPolygon([Drawing.Brushes]::White, $star)
+    } else {
+        $g.DrawString("$($t.n)", $font, [Drawing.Brushes]::White, (Rect 172 12 48 56), $sf)
+    }
     $font.Dispose(); $sf.Dispose()
     $g.Dispose()
-    $bmp.Save("$outDir\LPS_ResearchNotes_T$($t.n).png", [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+    $bmp.Save("$outDir\LPS_ResearchNotes_$($t.id).png", [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
 }
 "research notes icons: $($tiers.Count) -> $outDir"
 
 if ($Sheet) {
     $cell = 150
-    $sheetBmp = New-Object Drawing.Bitmap (8 * $cell), ($cell + 22)
+    $sheetBmp = New-Object Drawing.Bitmap ($tiers.Count * $cell), ($cell + 22)
     $g = [Drawing.Graphics]::FromImage($sheetBmp)
     $g.Clear([Drawing.Color]::FromArgb(255, 20, 30, 40))
     $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
     $font = New-Object Drawing.Font 'Segoe UI', 9
     foreach ($t in $tiers) {
         $x = ($t.n - 1) * $cell
-        $img = [Drawing.Image]::FromFile("$outDir\LPS_ResearchNotes_T$($t.n).png")
+        $img = [Drawing.Image]::FromFile("$outDir\LPS_ResearchNotes_$($t.id).png")
         $g.DrawImage($img, $x + 8, 8, $cell - 16, $cell - 16); $img.Dispose()
         $g.DrawString($t.name, $font, [Drawing.Brushes]::White, $x + 6, $cell + 2)
     }

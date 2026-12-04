@@ -43,6 +43,10 @@ function Get-Tier($lv) {
 $rankLevel = @{ 1 = 9; 2 = 24; 3 = 39; 4 = 54; 5 = 64; 10 = 73 }
 # Families that need a hand-picked tier (Rank 999 placeholder): match the plain Crossbow.
 $manualTier = @{ 'BowGun_Fire' = 'T2 Pelt'; 'BowGun_Poison' = 'T2 Pelt' }
+# Side tiers (no number, outside the T1..T8 progression): Terraria collab gear from Yakushima island
+# (Hallowed armor, Terra Blade, Excalibur...).
+$ownTier = @{ '^Yakushima' = 'Hallowed' }
+function Get-OwnTier($f) { foreach ($p in $ownTier.Keys) { if ($f -match $p) { return $ownTier[$p] } }; $null }
 # Families the mod leaves untouched: boss summon slabs, Celestial Sigil, Echoing Flute.
 $vanilla = '^(PalSummon_.*|WhaleWhistle)$'
 $rarityName = @{ 0 = 'Common'; 1 = 'Uncommon'; 2 = 'Rare'; 3 = 'Epic'; 4 = 'Legendary' }
@@ -86,8 +90,8 @@ $rows = foreach ($f in $fam.Keys) {
         Gate           = $gate
         BaseRecipe     = $base
         TechLevel      = $lv
-        SuggestedTier  = if ($f -match $vanilla -or $single -or $oneObtainable) { 'Vanilla' } elseif ($lv) { Get-Tier $lv } elseif ($item -and $rankLevel[[int]$item.Rank]) { Get-Tier $rankLevel[[int]$item.Rank] } elseif ($manualTier[$f]) { $manualTier[$f] } else { '' }
-        TierSource     = if ($f -match $vanilla) { 'Excluded (kept vanilla)' } elseif ($single) { 'Excluded (single rarity)' } elseif ($oneObtainable) { 'Excluded (one obtainable rarity)' } elseif ($lv) { 'Tech level' } elseif ($item -and $rankLevel[[int]$item.Rank]) { 'Rank' } elseif ($manualTier[$f]) { 'Manual' } else { '' }
+        SuggestedTier  = if ($f -match $vanilla -or $single -or $oneObtainable) { 'Vanilla' } elseif (Get-OwnTier $f) { Get-OwnTier $f } elseif ($lv) { Get-Tier $lv } elseif ($item -and $rankLevel[[int]$item.Rank]) { Get-Tier $rankLevel[[int]$item.Rank] } elseif ($manualTier[$f]) { $manualTier[$f] } else { '' }
+        TierSource     = if ($f -match $vanilla) { 'Excluded (kept vanilla)' } elseif ($single) { 'Excluded (single rarity)' } elseif ($oneObtainable) { 'Excluded (one obtainable rarity)' } elseif (Get-OwnTier $f) { 'Side tier' } elseif ($lv) { 'Tech level' } elseif ($item -and $rankLevel[[int]$item.Rank]) { 'Rank' } elseif ($manualTier[$f]) { 'Manual' } else { '' }
         Rank           = if ($item) { [int]$item.Rank } else { '' }
         ProductRanks   = ((@($members | ForEach-Object { if ($items[$_.Product]) { [int]$items[$_.Product].Rank } }) | Select-Object -Unique) -join ', ')
         Schematics     = $members.Count

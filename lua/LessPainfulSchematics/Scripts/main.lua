@@ -19,6 +19,7 @@ for fi, fam in ipairs(families) do
     for _, r in ipairs(fam.recipes) do recipeInfo[r[1]] = { fam = fi, rarity = r[2] } end
 end
 log(string.format("loaded %d families", #families))
+local sortOrder = require("sort")   -- Drafting Table recipe id -> list position
 
 -- ---- helpers ----------------------------------------------------------------------------------
 local function readNames(arr)
@@ -89,13 +90,26 @@ RegisterHook("/Script/Pal.PalUIUtility:FilteringWorkSpaceRecipe",
                 end
             end
 
-            if added > 0 or blocked > 0 then
-                -- Rebuild Out in the bench's own (input) order.
-                out:Empty()
-                local i = 0
-                for _, id in ipairs(inputList) do
-                    if keep[id] then i = i + 1; out[i] = FName(id) end
+            -- Final list in the bench's own (input) order; at the Drafting Table our schematic and salvage
+            -- recipes are then sorted: crafting before salvage, then tier, item, rarity (sort.lua); other recipes
+            -- keep their order after them.
+            local final, sorted = {}, false
+            for i, id in ipairs(inputList) do
+                if keep[id] then
+                    final[#final + 1] = { id = id, pos = sortOrder[id], idx = i }
+                    if sortOrder[id] then sorted = true end
                 end
+            end
+            if sorted then
+                table.sort(final, function(a, b)
+                    if a.pos and b.pos then return a.pos < b.pos end
+                    if a.pos or b.pos then return a.pos ~= nil end
+                    return a.idx < b.idx
+                end)
+            end
+            if added > 0 or blocked > 0 or sorted then
+                out:Empty()
+                for i, e in ipairs(final) do out[i] = FName(e.id) end
             end
             if DEBUG then
                 log(string.format("bench list: in=%d game=%d +rule1=%d -rule2=%d final=%d%s",
@@ -234,6 +248,26 @@ if next(salvageIcons) then
                 end
             end)
             if not ok then log("salvage icon hook error: " .. tostring(err)) end
+        end,
+        post = function() end,
+    }
+    -- Bench row colour: UpdateSufficient (called by Setup and when materials change) shows the rarity colour by
+    -- freezing the Anm_Rarity animation at <product rarity> * 0.05 s. For a salvage row the product is notes
+    -- (Uncommon), so we redo that with the crafted item's rarity (salvage_icons.lua, 3rd field).
+    bpHooks[#bpHooks + 1] = {
+        name = "salvage row rarity",
+        asset = "/Game/Pal/Blueprint/UI/CovertItemMenu/WBP_PalConvertItemMenu_RecipeSlotButton.WBP_PalConvertItemMenu_RecipeSlotButton",
+        fn = "/Game/Pal/Blueprint/UI/CovertItemMenu/WBP_PalConvertItemMenu_RecipeSlotButton.WBP_PalConvertItemMenu_RecipeSlotButton_C:UpdateSufficient",
+        pre = function(ctx)
+            local ok, err = pcall(function()
+                local row = ctx:get()
+                local s = salvageIcons[row.RecipeId:ToString()]
+                if not s or not s[3] then return end
+                local anim = row.Anm_Rarity
+                row:PlayAnimationTimeRange(anim, math.min(s[3], 4) * 0.05, 0.0, 1, 0, 0.0, false)
+                row:StopAnimation(anim)
+            end)
+            if not ok then log("salvage row rarity error: " .. tostring(err)) end
         end,
         post = function() end,
     }
